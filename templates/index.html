@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer churn dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Customer churn dashboard</h1>
+      <p>Evaluate logistic regression on {{ "{:,}".format(count) }} synthetic customer records in PostgreSQL.</p>
+    </div>
+    <form method="post" action="{{ url_for('submit_run') }}">
+      <button type="submit">Run prediction</button>
+    </form>
+  </header>
+
+  {% if run %}
+  <section aria-labelledby="evaluation">
+    <div class="heading"><h2 id="evaluation">Model evaluation</h2><span>Run #{{ run.run_id }}</span></div>
+    <dl class="metrics">
+      {% for key, label in [('accuracy', 'Accuracy'), ('precision', 'Precision'), ('recall', 'Recall'), ('f1', 'F1 score')] %}
+      <div><dt>{{ label }}</dt><dd>{{ "%.1f"|format(run.metrics[key] * 100) }}%</dd></div>
+      {% endfor %}
+    </dl>
+    <p>{{ run.train_count }} training records · {{ run.test_count }} test records ·
+      {{ "%.1f"|format(run.metrics.baseline_accuracy * 100) }}% baseline accuracy ·
+      {{ "%.2f"|format(run.query_ms) }} ms database read</p>
+    <details>
+      <summary>Confusion matrix counts</summary>
+      <ul>
+        {% for key, label in [('tp', 'True positives'), ('tn', 'True negatives'), ('fp', 'False positives'), ('fn', 'False negatives')] %}
+        <li>{{ label }}: {{ run.metrics[key] }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+  </section>
+
+  <section aria-labelledby="results">
+    <div class="heading"><h2 id="results">Saved predictions</h2><span>Churn threshold 50%</span></div>
+    <div class="table-scroll" role="region" aria-label="Prediction results" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Customer ID</th><th scope="col">Tenure (months)</th>
+            <th scope="col">Actual churn</th><th scope="col">Predicted churn</th>
+            <th scope="col" class="numeric">Churn probability</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in predictions %}
+          <tr>
+            <th scope="row">{{ row.customer_id }}</th><td>{{ row.tenure_months }}</td>
+            <td>{{ 'Yes' if row.actual_churn else 'No' }}</td>
+            <td><span class="status {{ 'positive' if row.predicted_churn else 'negative' }}">{{ 'Yes' if row.predicted_churn else 'No' }}</span></td>
+            <td class="numeric">{{ "%.1f"|format(row.probability * 100) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <nav aria-label="Prediction pages">
+      {% if page > 1 %}<a href="{{ url_for('dashboard', run=run.run_id, page=page - 1) }}#results">Previous</a>{% endif %}
+      <span>Page {{ page }} of {{ (run.test_count + page_size - 1) // page_size }}</span>
+      {% if page * page_size < run.test_count %}<a href="{{ url_for('dashboard', run=run.run_id, page=page + 1) }}#results">Next</a>{% endif %}
+    </nav>
+  </section>
+
+  <section aria-labelledby="history">
+    <h2 id="history">Recent runs</h2>
+    <ul class="history">
+      {% for entry in recent %}
+      <li>
+        <a href="{{ url_for('dashboard', run=entry.run_id) }}" {% if entry.run_id == run.run_id %}aria-current="page"{% endif %}>Run #{{ entry.run_id }}</a>
+        <time datetime="{{ entry.created_at.isoformat() }}">{{ entry.created_at.strftime('%d %b %Y %H:%M %Z') }}</time>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <section aria-labelledby="results">
+    <h2 id="results">Saved predictions</h2>
+    <p>Run a prediction to train and evaluate the model. Results appear here after they are saved to PostgreSQL.</p>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>
