@@ -1,0 +1,85 @@
+{
+  "info": {
+    "name": "Customer churn dashboard",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "runId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Check database connection",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Database is reachable', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.equal('ok');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Train model and save predictions",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/runs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('A run was saved', () => {",
+              "  pm.response.to.have.status(201);",
+              "  const runId = pm.response.json().run_id;",
+              "  pm.expect(runId).to.be.a('number');",
+              "  pm.collectionVariables.set('runId', runId);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read saved predictions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/runs/{{runId}}?page=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Saved predictions can be read', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.run.run_id).to.equal(Number(pm.collectionVariables.get('runId')));",
+              "  pm.expect(body.predictions).to.be.an('array').that.is.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
