@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="570" viewBox="0 0 1020 570" role="img" aria-labelledby="title desc">
+<title id="title">Customer churn architecture and data flow</title>
+<desc id="desc">A browser calls Flask over HTTP. Flask reads customers and writes results to PostgreSQL using Psycopg. The logistic regression model runs inside the web container.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#157067"/></marker></defs>
+<rect width="1020" height="570" fill="#f0f6f4"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#153e3d">
+<text x="40" y="64" font-size="33" font-weight="700">Customer churn architecture</text>
+<text x="40" y="94" font-size="17">Single host · Two Docker Compose services · PostgreSQL named volume</text>
+<g fill="white" stroke="#a6c5bd" stroke-width="2">
+<rect x="40" y="180" width="210" height="155" rx="14"/>
+<rect x="375" y="140" width="275" height="285" rx="14"/>
+<rect x="775" y="180" width="205" height="155" rx="14"/>
+</g>
+<g font-size="22" font-weight="700">
+<text x="60" y="220">Client</text><text x="395" y="183">Web service</text><text x="795" y="220">Database service</text>
+</g>
+<g font-size="16">
+<text x="60" y="254">HTML browser UI</text><text x="60" y="280">Postman JSON requests</text>
+<text x="395" y="215">Flask · Waitress · Psycopg</text>
+<text x="795" y="253">PostgreSQL 16</text><text x="795" y="279">Customers · Runs</text><text x="795" y="305">Predictions · Volume</text>
+</g>
+<rect x="395" y="265" width="235" height="131" rx="9" fill="#e1f3ea"/>
+<text x="410" y="298" font-size="17" font-weight="700">Logistic regression</text>
+<text x="410" y="325" font-size="15">Stratified split and scaling</text>
+<text x="410" y="349" font-size="15">Fit and evaluate</text>
+<text x="410" y="373" font-size="15">Return scores and labels</text>
+<g stroke="#157067" stroke-width="3" marker-end="url(#arrow)">
+<path d="M250 241H370"/><path d="M375 288H255"/>
+<path d="M650 241H770"/><path d="M775 288H655"/>
+</g>
+<g font-size="14" font-weight="600" text-anchor="middle">
+<text x="312" y="227">HTTP request</text><text x="312" y="315">HTML / JSON</text>
+<text x="713" y="227">SELECT / INSERT</text><text x="713" y="315">Rows / run ID</text>
+</g>
+<text x="40" y="485" font-size="18" font-weight="700">Execution order</text>
+<text x="40" y="519" font-size="16">1. Query customer rows  →  2. Fit and score the model  →  3. Save run and predictions  →  4. Query and display</text>
+</g></svg>
